@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rutas · GPS Internacional</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+  <!-- ===== TOPBAR ===== -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="10" r="3" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 8 12 8 12s8-6.75 8-12c0-4.42-3.58-8-8-8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">SISTEMA<em>GPS</em></span>
+    </div>
+
+    <nav class="topbar-controls">
+
+      <!-- ORIGEN -->
+      <div class="field-pill" id="originPill">
+        <label class="pill-label">Desde</label>
+        <div class="pill-input-wrap">
+          <input type="text" id="originInput" placeholder="Ciudad o dirección" autocomplete="off"/>
+          <button class="gps-btn" id="useMyLocation" title="Usar mi ubicación">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <div class="autocomplete-dropdown" id="originDropdown"></div>
+        </div>
+      </div>
+
+      <!-- SWAP -->
+      <button class="swap-btn" id="swapBtn" title="Intercambiar">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <!-- DESTINO -->
+      <div class="field-pill" id="destPill">
+        <label class="pill-label">Hasta</label>
+        <div class="pill-input-wrap">
+          <input type="text" id="destInput" placeholder="Destino" autocomplete="off"/>
+          <div class="autocomplete-dropdown" id="destDropdown"></div>
+        </div>
+      </div>
+
+      <!-- FECHA / HORA -->
+      <div class="field-pill compact">
+        <label class="pill-label">Salida</label>
+        <div class="datetime-row">
+          <input type="date" id="departureDate"/>
+          <input type="time" id="departureTime"/>
+        </div>
+      </div>
+
+      <!-- OPCIONES -->
+      <button class="options-toggle" id="optionsToggle">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Opciones
+      </button>
+
+      <!-- CALCULAR -->
+      <button class="calc-btn" id="searchBtn">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Calcular
+      </button>
+    </nav>
+
+    <button class="mobile-menu-btn" id="menuToggle">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <!-- ===== PANEL DE OPCIONES (desplegable) ===== -->
+  <div class="options-panel" id="optionsPanel">
+    <div class="opts-grid">
+
+      <div class="opts-col">
+        <p class="opts-section-label">Vehículo</p>
+        <div class="vehicle-selector">
+          <button class="vehicle-btn active" data-type="auto">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 17H3a2 2 0 01-2-2V9a2 2 0 012-2h14l4 4v4a2 2 0 01-2 2h-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="17" r="2" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="17" r="2" stroke="currentColor" stroke-width="1.8"/></svg>
+            Auto
+          </button>
+          <button class="vehicle-btn" data-type="moto">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="5" cy="17" r="3" stroke="currentColor" stroke-width="1.8"/><circle cx="19" cy="17" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M5 17L9 7h6l4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Moto
+          </button>
+          <button class="vehicle-btn" data-type="camion">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="4" width="15" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8h4l3 4v5h-7V8z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.5" cy="18.5" r="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="18.5" cy="18.5" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>
+            Camión
+          </button>
+          <button class="vehicle-btn" data-type="taxi">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 17H3a2 2 0 01-2-2V9a2 2 0 012-2h14l4 4v4a2 2 0 01-2 2h-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7" cy="17" r="2" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="17" r="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 7V5h8v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Taxi
+          </button>
+        </div>
+
+        <!-- CAMIÓN: tipo + ejes -->
+        <div id="axleGroup" style="display:none; margin-top:12px;">
+          <div class="select-row">
+            <div class="select-field">
+              <label>Tipo de camión</label>
+              <select id="truckKind">
+                <option value="truck">Carga</option>
+                <option value="bus">Autobús</option>
+              </select>
+            </div>
+            <div class="select-field">
+              <label>Ejes (CAPUFE)</label>
+              <select id="truckAxles"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="opts-col">
+        <p class="opts-section-label">Preferencias de ruta</p>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span>Evitar casetas</span>
+            <div class="tog-wrap">
+              <input type="checkbox" id="avoidTolls"/>
+              <span class="tog"></span>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <span>Evitar zonas de riesgo</span>
+            <div class="tog-wrap">
+              <input type="checkbox" id="avoidRed" checked/>
+              <span class="tog"></span>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <span>Evitar embotellamientos</span>
+            <div class="tog-wrap">
+              <input type="checkbox" id="avoidTraffic" checked/>
+              <span class="tog"></span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="opts-col">
+        <p class="opts-section-label">Parámetros</p>
+        <div class="param-fields">
+          <div class="select-field">
+            <label>Algoritmo de ruta</label>
+            <select id="algorithmSelect">
+              <option value="astar">A* — Rapidez (Recomendado)</option>
+              <option value="manhattan">Manhattan — Distancia</option>
+              <option value="uniform">Dijkstra — Costo</option>
+              <option value="genetic">Genético — Balanceado</option>
+            </select>
+          </div>
+          <div class="select-field">
+            <label>Precio gasolina $/L (MXN)</label>
+            <input type="number" id="fuelPriceOverride" step="0.01" min="0" placeholder="Precio actual promedio"/>
+          </div>
+        </div>
+
+        <p class="opts-section-label" style="margin-top:16px;">Combustible actual</p>
+        <div class="fuel-widget">
+          <div class="fuel-track">
+            <div class="fuel-fill" id="fuelFill" style="width:65%"></div>
+          </div>
+          <span id="fuelPercent" class="fuel-pct">65%</span>
+        </div>
+        <input type="range" id="fuelSlider" min="0" max="100" value="65" class="fuel-range"/>
+        <div class="fuel-alert" id="fuelAlert" style="display:none">
+          Combustible bajo — recarga antes de salir
+        </div>
+      </div>
+
+      <!-- LLEGADA -->
+      <div class="opts-col">
+        <p class="opts-section-label">Llegada estimada</p>
+        <div class="arrival-fields">
+          <div class="select-field">
+            <label>Fecha</label>
+            <input type="date" id="arrivalDate" readonly/>
+          </div>
+          <div class="select-field">
+            <label>Hora</label>
+            <input type="time" id="arrivalTime" readonly/>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== MAPA ===== -->
+  <div class="map-wrap">
+    <div id="map"></div>
+
+    <!-- LEYENDA -->
+    <div class="legend">
+      <div class="legend-item"><span class="ldot red"></span>Zona de riesgo</div>
+      <div class="legend-item"><span class="ldot orange"></span>Caseta</div>
+      <div class="legend-item"><span class="ldot blue"></span>Ruta principal</div>
+      <div class="legend-item"><span class="ldot gray"></span>Embotellamiento</div>
+    </div>
+  </div>
+
+  <!-- ===== PANEL INFERIOR DE RESULTADOS ===== -->
+  <div class="results-drawer" id="infoPanel" style="display:none">
+    <div class="drawer-handle"></div>
+
+    <div class="drawer-header">
+      <h2 id="routeTitle" class="drawer-title">Ruta calculada</h2>
+      <button class="drawer-close" id="closeInfo">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- 4 MÉTRICAS -->
+    <div class="metrics-row">
+      <div class="metric">
+        <span class="metric-val" id="routeDistance">--</span>
+        <span class="metric-key">Distancia</span>
+      </div>
+      <div class="metric-divider"></div>
+      <div class="metric">
+        <span class="metric-val" id="routeTime">--</span>
+        <span class="metric-key">Tiempo est.</span>
+      </div>
+      <div class="metric-divider"></div>
+      <div class="metric">
+        <span class="metric-val" id="routeTolls">--</span>
+        <span class="metric-key">Casetas</span>
+      </div>
+      <div class="metric-divider"></div>
+      <div class="metric">
+        <span class="metric-val" id="routeFuel">--</span>
+        <span class="metric-key">Combustible</span>
+      </div>
+    </div>
+
+    <div class="drawer-body">
+
+      <!-- RUTAS ALTERNATIVAS -->
+      <div class="drawer-section" id="altRoutes">
+        <p class="section-head">Rutas alternativas</p>
+        <div id="altRoutesList"></div>
+      </div>
+
+      <!-- CASETAS -->
+      <div class="drawer-section" id="tollsDetail">
+        <p class="section-head">Casetas en la ruta</p>
+        <div id="tollsList"></div>
+      </div>
+
+      <!-- COMBUSTIBLE INTERNACIONAL -->
+      <div id="fuelInfo" style="padding:0;margin-top:-4px;margin-bottom:8px"></div>
+
+      <!-- ZONA HORARIA -->
+      <div class="drawer-section" id="timezoneInfo">
+        <p class="section-head">Zona horaria</p>
+        <div id="timezoneContent"></div>
+      </div>
+
+      <!-- HORARIO -->
+      <div class="drawer-section" id="arrivalBox">
+        <p class="section-head">Horario de viaje</p>
+        <div id="arrivalContent"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='js/data.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/algorithms.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script>
+    // Opciones toggle
+    document.getElementById('optionsToggle').addEventListener('click', function(){
+      const p = document.getElementById('optionsPanel');
+      p.classList.toggle('open');
+      this.classList.toggle('active');
+    });
+    // Swap btn (visual only — la lógica real está en app.js)
+    const swapBtn = document.getElementById('swapBtn');
+    if(swapBtn){
+      swapBtn.addEventListener('click', function(){
+        const o = document.getElementById('originInput');
+        const d = document.getElementById('destInput');
+        const tmp = o.value; o.value = d.value; d.value = tmp;
+      });
+    }
+  </script>
+</body>
+</html>
